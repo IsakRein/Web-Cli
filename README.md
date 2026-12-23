@@ -46,7 +46,22 @@ uv tool install --force .      # or put this checkout's `web-cli` on PATH
 
 web-cli connects to CDP at `127.0.0.1:9222`. Chrome only exposes it when
 started with `--remote-debugging-port`, and since Chrome 136 it ignores that
-flag on the default profile, so use a separate user-data-dir:
+flag on the default profile, so use a separate user-data-dir.
+
+On macOS, one command sets this up:
+
+```bash
+web-cli setup-chrome                    # build /Applications/Chrome.app, the debug Chrome
+open -a /Applications/Chrome.app        # start it (keep it running)
+```
+
+It copies your normal Chrome profile once into `Chrome-Debug` (logins,
+extensions and bookmarks carry over; `--no-seed` starts empty) and builds a
+small launcher app that execs Google Chrome with the debug port and that
+profile. Add `--default-browser` to make it the default browser and
+`--hide-google-chrome` to hide the real one. It is safe to run again.
+
+Or start Chrome yourself:
 
 ```bash
 # macOS
@@ -72,8 +87,7 @@ port beyond localhost.
 
 If nothing answers on `:9222`, web-cli tries to launch `/Applications/Chrome.app`
 in the background and waits up to 20 seconds for CDP. That path is the launcher
-app from [my setup](#how-i-run-it); on other machines, start Chrome yourself as
-above.
+app `web-cli setup-chrome` builds; without it, start Chrome yourself as above.
 
 ## Usage
 
@@ -108,6 +122,7 @@ commands, NDJSON (one object per line) for the streaming ones.
 | `storage` | Read localStorage and sessionStorage |
 | `mock` | Intercept a tab's network through a Python hook file |
 | `listen` | Stream a tab's network requests live |
+| `setup-chrome` | Build `/Applications/Chrome.app`, the debug Chrome (macOS) |
 
 ### Tabs and navigation
 
@@ -282,8 +297,8 @@ On my Macs, the debug Chrome is the normal browser. A small launcher app at
 than wraps Chrome, so Chrome's code signature and Keychain access stay intact.
 The launcher is registered as the default browser, so every clicked link and
 cold start lands on the debuggable profile, and the real `Google Chrome.app` is
-hidden. The launcher lives in my dotfiles, not in this repo, and the
-auto-launch path in `discovery.py` points at it.
+hidden: `web-cli setup-chrome --default-browser --hide-google-chrome`, run by
+my dotfiles' bootstrap on every Mac.
 
 ## License
 

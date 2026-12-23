@@ -13,7 +13,8 @@ import websockets
 
 from . import __version__
 from .cdp import CDPError
-from .commands import cookies, eval_js, listen, mock, navigate, record, screenshot, storage, tabs, upload
+from .commands import (cookies, eval_js, listen, mock, navigate, record, screenshot, setup_chrome, storage,
+                       tabs, upload)
 from .discovery import find_browser
 from .help import RichHelp, RichParser, print_main_help
 from .output import Die, report
@@ -130,11 +131,24 @@ def _build_parser():
     p.add_argument("--reload", action="store_true", help="reload the tab first")
     p.add_argument("--curl", action="store_true", help="add a replayable curl to each record")
 
+    p = command("setup-chrome", setup_chrome.run,
+                "create /Applications/Chrome.app, the debug Chrome web-cli drives (macOS)", [fmt])
+    p.add_argument("--default-browser", action="store_true",
+                   help="make it the default browser, so clicked links land in the debug profile")
+    p.add_argument("--hide-google-chrome", action="store_true",
+                   help="hide the real Google Chrome.app (undo: chflags nohidden)")
+    p.add_argument("--no-seed", action="store_true",
+                   help="start the debug profile empty instead of copying the normal Chrome profile")
+    p.add_argument("--icon", metavar="ICNS", help="icon for the app (default: Google Chrome's)")
+    p.add_argument("--bundle-id", default=setup_chrome.DEFAULT_BUNDLE_ID,
+                   help=f"the app's bundle identifier (default: {setup_chrome.DEFAULT_BUNDLE_ID})")
+    p.set_defaults(no_browser=True)
+
     return parser
 
 
 async def _dispatch(args):
-    conn = find_browser()
+    conn = None if getattr(args, "no_browser", False) else find_browser()
     await args.handler(args, conn)
 
 

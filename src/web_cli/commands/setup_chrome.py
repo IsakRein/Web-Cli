@@ -105,14 +105,15 @@ def _background_mode_off(done):
     state = DEBUG_PROFILE / "Local State"
     if not state.exists():
         return
-    if _debug_chrome_running():  # Chrome rewrites Local State on exit
-        done.append(("background mode", "unchanged (debug Chrome is running; rerun with it closed)"))
-        return
     data = json.loads(state.read_text())
-    if data.get("background_mode", {}).get("enabled") is not False:
-        data["background_mode"] = {"enabled": False}
-        state.write_text(json.dumps(data))
-        done.append(("background mode", "turned off"))
+    if data.get("background_mode", {}).get("enabled") is False:
+        return
+    if _debug_chrome_running():  # Chrome rewrites Local State on exit
+        done.append(("background mode", "still on: quit the debug Chrome and rerun to turn it off"))
+        return
+    data["background_mode"] = {"enabled": False}
+    state.write_text(json.dumps(data))
+    done.append(("background mode", "turned off"))
 
 
 def _build_app(bundle_id, icon, done):
